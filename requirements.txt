@@ -1,0 +1,87 @@
+# ==============================================================================
+# FRUIT DETECTION & CLASSIFICATION - REQUIREMENTS
+# ==============================================================================
+# This file lists all Python dependencies with version pinning for reproducibility.
+#
+# INSTALLATION:
+#   pip install -r requirements.txt
+#
+# NOTE: TensorFlow 2.17 requires Python 3.9-3.12
+# For GPU support, ensure CUDA 11.x and cuDNN 8.x are installed.
+# ==============================================================================
+
+# ==============================================================================
+# DEEP LEARNING FRAMEWORK
+# ==============================================================================
+# TensorFlow: Primary deep learning framework
+# Includes Keras as the high-level API
+tensorflow==2.17.0
+
+# ==============================================================================
+# SCIENTIFIC COMPUTING
+# ==============================================================================
+# NumPy: Fundamental numerical computing library
+# Used for array operations, preprocessing, metrics calculation
+numpy>=1.23.0,<2.0.0
+
+# Pandas: Data manipulation and analysis
+# Used for loading CSV files, data exploration
+pandas>=1.5.0
+
+# SciPy: Scientific computing utilities
+# Used by scikit-learn and for some augmentations
+scipy>=1.9.0
+
+# ==============================================================================
+# MACHINE LEARNING UTILITIES
+# ==============================================================================
+# scikit-learn: Machine learning utilities
+# Used for metrics, confusion matrix, train/test split
+scikit-learn>=1.1.0
+
+# ==============================================================================
+# IMAGE PROCESSING
+# ==============================================================================
+# Pillow: Python Imaging Library
+# Used for image loading and basic transformations
+Pillow>=9.0.0
+
+# OpenCV: Computer vision library
+# Used for video capture, contour detection, drawing
+opencv-python>=4.6.0
+
+# ==============================================================================
+# VISUALIZATION
+# ==============================================================================
+# Matplotlib: Plotting library
+# Used for training curves, confusion matrices, sample visualizations
+matplotlib>=3.6.0
+
+# Seaborn: Statistical data visualization
+# Used for enhanced plots (built on matplotlib)
+seaborn>=0.12.0
+
+# ==============================================================================
+# CONFIGURATION & UTILITIES
+# ==============================================================================
+# PyYAML: YAML parsing
+# Used for loading configuration files
+PyYAML>=6.0
+
+# Tabulate: Table formatting
+# Used for displaying results in terminal
+tabulate>=0.9.0
+
+# ==============================================================================
+# OPTIONAL DEPENDENCIES
+# ==============================================================================
+# These are optional but recommended for enhanced functionality
+
+# tqdm: Progress bars (TensorFlow includes this)
+# tqdm>=4.64.0
+
+# albumentations: Advanced augmentation (optional, not used in base)
+# albumentations>=1.3.0
+
+# tensorboard: Training visualization (included with TensorFlow)
+# tensorboard>=2.11.0

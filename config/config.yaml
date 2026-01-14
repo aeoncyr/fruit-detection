@@ -1,0 +1,462 @@
+# ==============================================================================
+# FRUIT DETECTION & CLASSIFICATION - CONFIGURATION FILE
+# ==============================================================================
+# This YAML configuration file centralizes all settings for the project.
+# 
+# HOW TO USE:
+# -----------
+# 1. Modify values in this file to change behavior
+# 2. Copy this file to create different experiment configurations
+# 3. Override specific values via command line: --epochs 50 --lr 0.001
+#
+# YAML SYNTAX TIPS:
+# -----------------
+# - Indentation matters (use spaces, not tabs)
+# - Strings don't need quotes unless they contain special characters
+# - Lists use "- item" syntax
+# - Comments start with #
+# - Boolean: true/false (lowercase)
+# - Null: null or ~
+# ==============================================================================
+
+
+# ==============================================================================
+# DATA CONFIGURATION
+# ==============================================================================
+# Settings for dataset paths, image preprocessing, and data loading.
+#
+# SCIENTIFIC NOTES:
+# - Image dimensions (224x224) are standard for most pre-trained CNNs
+# - Batch size affects memory usage and gradient stability
+# - Seed value ensures reproducible data shuffling
+# ==============================================================================
+data:
+  # Directory Structure
+  # -------------------
+  # Organize your dataset as follows:
+  # dataset/
+  #   ├── train1/           # Training images (subdirs for each class)
+  #   │   ├── apple/
+  #   │   ├── banana/
+  #   │   └── ...
+  #   ├── val1/             # Validation images (same structure)
+  #   ├── test1/            # Test images
+  #   └── classname.txt     # List of class names (one per line)
+  
+  base_dir: "dataset"
+  train_dir: "dataset/train1"
+  val_dir: "dataset/val1"
+  test_dir: "dataset/test1"
+  class_names_file: "dataset/classname.txt"
+  
+  # CSV files (if using CSV-based data loading)
+  train_csv: "dataset/train.csv"
+  val_csv: "dataset/val.csv"
+  test_csv: "dataset/test.csv"
+  
+  # Image Configuration
+  # -------------------
+  # img_height/width: Target dimensions for neural network input
+  #   - 224x224: Standard for VGG16, ResNet50, MobileNet
+  #   - 299x299: Required for InceptionV3
+  #   - 380x380: EfficientNetB4 (larger = more detail, more computation)
+  #
+  # channels: 3 for RGB, 1 for grayscale
+  img_height: 224
+  img_width: 224
+  channels: 3
+  
+  # Data Loading Settings
+  # ---------------------
+  # batch_size: Number of samples per gradient update
+  #   - Larger batches: More stable gradients, requires more GPU memory
+  #   - Smaller batches: More noise (can help generalization), fits in memory
+  #   - Common values: 16, 32, 64
+  #   - Rule of thumb: Use largest batch that fits in GPU memory
+  #
+  # shuffle: Whether to shuffle training data each epoch
+  #   - True for training (prevents learning order patterns)
+  #   - False for validation/test (consistent evaluation)
+  #
+  # seed: Random seed for reproducibility
+  #   - Same seed = same shuffling order
+  #   - Important for comparing experiments
+  batch_size: 32
+  shuffle: true
+  seed: 42
+
+
+# ==============================================================================
+# DATA AUGMENTATION CONFIGURATION
+# ==============================================================================
+# Augmentation creates synthetic variations of training images.
+# This helps prevent overfitting and improves generalization.
+#
+# MATHEMATICAL BACKGROUND:
+# Each transformation T modifies input image I to create I' = T(I)
+# The model learns to be invariant to these transformations.
+#
+# WARNING: Over-aggressive augmentation can hurt performance if
+# transformations are unrealistic for your use case!
+# ==============================================================================
+augmentation:
+  # Master switch to enable/disable all augmentation
+  enabled: true
+  
+  # ROTATION
+  # --------
+  # Randomly rotates image by angle in [-rotation_range, +rotation_range]
+  # Good for objects that can appear at any orientation
+  # Example: rotation_range=40 means rotation between -40° and +40°
+  rotation_range: 40
+  
+  # SHIFTS
+  # ------
+  # Translates image horizontally (width) or vertically (height)
+  # Value is fraction of total dimension (0.2 = shift up to 20%)
+  # Makes model robust to object position in frame
+  width_shift_range: 0.2
+  height_shift_range: 0.2
+  
+  # SHEAR TRANSFORMATION
+  # --------------------
+  # Applies shear mapping: x' = x + shear * y
+  # Creates a "slanting" effect
+  # Simulates viewing objects from different angles
+  shear_range: 0.2
+  
+  # ZOOM
+  # ----
+  # Randomly zooms in or out
+  # Value 0.2 means zoom factor between 0.8 and 1.2
+  # Makes model scale-invariant
+  zoom_range: 0.2
+  
+  # FLIPS
+  # -----
+  # horizontal_flip: Mirror image left-to-right
+  #   - Good for symmetric objects (most fruits)
+  #   - Don't use if left/right matters (e.g., text recognition)
+  #
+  # vertical_flip: Mirror image top-to-bottom
+  #   - Usually disabled for natural objects
+  #   - Objects rarely appear upside-down in practice
+  horizontal_flip: true
+  vertical_flip: false
+  
+  # FILL MODE
+  # ---------
+  # How to fill pixels that go outside boundaries after transformation
+  # Options:
+  #   - "nearest": Repeat nearest edge pixels (default, usually best)
+  #   - "reflect": Mirror the image at edges
+  #   - "wrap": Wrap around to opposite edge
+  #   - "constant": Fill with constant value (cval parameter)
+  fill_mode: "nearest"
+  
+  # BRIGHTNESS ADJUSTMENT (optional)
+  # --------------------------------
+  # Range for random brightness changes
+  # Example: [0.8, 1.2] means 80% to 120% of original brightness
+  # Helps with varying lighting conditions
+  # brightness_range: [0.8, 1.2]
+
+
+# ==============================================================================
+# MODEL ARCHITECTURE CONFIGURATION
+# ==============================================================================
+# Settings for neural network architecture and transfer learning.
+#
+# TRANSFER LEARNING EXPLAINED:
+# ----------------------------
+# Instead of training from random weights, we use weights pre-trained on
+# ImageNet (1.2 million images, 1000 classes). This gives us:
+#   1. Better starting point (features already learned)
+#   2. Faster convergence (less training needed)
+#   3. Better accuracy (especially with limited data)
+#
+# The pre-trained network learns hierarchical features:
+#   - Early layers: Edges, textures, colors (generic)
+#   - Middle layers: Shapes, parts (semi-generic)
+#   - Later layers: Class-specific features
+# ==============================================================================
+model:
+  # ARCHITECTURE SELECTION
+  # ----------------------
+  # Options:
+  #   - CustomCNN: Simple 3-layer CNN (for learning/debugging)
+  #   - VGG16: Classic architecture, 138M parameters
+  #   - ResNet50: Residual connections, 25.6M parameters
+  #   - EfficientNetB0: Compound scaling, 5.3M parameters (recommended)
+  #   - MobileNetV2: Mobile-optimized, 3.4M parameters (fastest)
+  #
+  # RECOMMENDATIONS:
+  #   - For highest accuracy: EfficientNetB0 or ResNet50
+  #   - For fastest inference: MobileNetV2
+  #   - For learning CNNs: CustomCNN
+  name: "VGG16"
+  
+  # TRANSFER LEARNING SETTINGS
+  # --------------------------
+  # pretrained: Use ImageNet pre-trained weights
+  #   - true: Start from pre-trained weights (recommended)
+  #   - false: Train from random initialization (requires more data)
+  #
+  # freeze_base: Whether to freeze pre-trained layers
+  #   - true: Only train classification head (faster, prevents overfitting)
+  #   - false: Train all layers (needs more data, risk of overfitting)
+  pretrained: true
+  freeze_base: true
+  
+  # FINE-TUNING SETTINGS
+  # --------------------
+  # Fine-tuning: After initial training, unfreeze top layers of base model
+  # and train with a very low learning rate. This allows the pre-trained
+  # features to adapt to your specific dataset.
+  #
+  # fine_tune: Enable fine-tuning phase after initial training
+  # fine_tune_layers: Number of layers to unfreeze (from the top)
+  # fine_tune_epochs: Additional epochs for fine-tuning
+  # fine_tune_lr: Learning rate for fine-tuning (should be very low!)
+  #
+  # WHY LOW LEARNING RATE?
+  # The pre-trained weights are already good. Large updates would destroy
+  # the learned features. Small updates allow gentle adaptation.
+  fine_tune: false
+  fine_tune_layers: 20
+  fine_tune_epochs: 10
+  fine_tune_lr: 0.00001  # 1e-5
+  
+  # CLASSIFICATION HEAD
+  # -------------------
+  # The "head" is the new layers we add on top of the pre-trained base.
+  # These layers learn to map the base model's features to our classes.
+  #
+  # dense_units: Neurons in the dense layer before output
+  #   - More = more capacity, more parameters, risk of overfitting
+  #   - Typical: 512, 1024, 2048
+  #
+  # dropout_rate: Fraction of neurons to randomly drop during training
+  #   - Regularization technique to prevent overfitting
+  #   - 0.5 means 50% dropout (common choice)
+  #   - Higher = more regularization (if overfitting)
+  #   - Lower = less regularization (if underfitting)
+  dense_units: 1024
+  dropout_rate: 0.5
+  
+  # num_classes is auto-detected from dataset
+  # num_classes: 100
+
+
+# ==============================================================================
+# TRAINING CONFIGURATION
+# ==============================================================================
+# Settings for the training process, optimizer, and callbacks.
+#
+# GRADIENT DESCENT OVERVIEW:
+# --------------------------
+# Training minimizes a loss function L(θ) where θ are model parameters.
+# Update rule: θ = θ - η * ∇L(θ)
+# where η is the learning rate and ∇L(θ) is the gradient.
+# ==============================================================================
+training:
+  # BASIC PARAMETERS
+  # ----------------
+  # epochs: Number of complete passes through training data
+  #   - More epochs = more learning opportunities
+  #   - Use early stopping to find optimal point
+  #
+  # learning_rate: Step size for gradient descent (most important hyperparameter!)
+  #   - Too high: Overshooting, unstable training, loss explodes
+  #   - Too low: Slow convergence, stuck in local minima
+  #   - Good starting points: 1e-3 (Adam), 1e-2 (SGD)
+  epochs: 20
+  learning_rate: 0.0001  # 1e-4, conservative for transfer learning
+  
+  # OPTIMIZER SELECTION
+  # -------------------
+  # The optimizer determines how weights are updated.
+  #
+  # Options:
+  #   - "adam": Adaptive Moment Estimation (recommended default)
+  #       * Combines momentum and adaptive learning rates
+  #       * Works well out-of-the-box, less sensitive to LR choice
+  #       * Formula: m_t = β1*m_{t-1} + (1-β1)*g_t (momentum)
+  #                  v_t = β2*v_{t-1} + (1-β2)*g_t² (adaptive LR)
+  #
+  #   - "adamw": Adam with Weight Decay (improved regularization)
+  #       * Proper implementation of L2 regularization
+  #       * Often better generalization than vanilla Adam
+  #
+  #   - "sgd": Stochastic Gradient Descent
+  #       * Classic optimizer, often best final accuracy
+  #       * Requires careful learning rate tuning
+  #       * Use with momentum (0.9) and LR scheduling
+  #
+  #   - "rmsprop": Root Mean Square Propagation
+  #       * Adaptive learning rates (predecessor to Adam)
+  #       * Good for recurrent neural networks
+  optimizer: "adam"
+  
+  # Optimizer-specific parameters
+  momentum: 0.9         # For SGD: fraction of previous gradient to add
+  weight_decay: 0.0001  # For AdamW: L2 regularization strength
+  
+  # LOSS FUNCTION
+  # -------------
+  # For multi-class classification:
+  #   - categorical_crossentropy: One-hot encoded labels
+  #     L = -Σ y_true_i * log(y_pred_i)
+  #   - sparse_categorical_crossentropy: Integer labels
+  loss: "categorical_crossentropy"
+  
+  # EARLY STOPPING
+  # --------------
+  # Stops training when validation performance stops improving.
+  # Prevents overfitting and saves time.
+  #
+  # patience: Epochs to wait after last improvement
+  #   - Too low: Might stop during temporary plateau
+  #   - Too high: Wastes time, might overfit
+  #
+  # min_delta: Minimum change to count as improvement
+  #   - Prevents stopping due to tiny random fluctuations
+  #
+  # restore_best_weights: Revert to weights from best epoch
+  #   - Essential! Otherwise you keep overfitted weights
+  early_stopping: true
+  early_stopping_patience: 5
+  early_stopping_min_delta: 0.001
+  early_stopping_restore_best: true
+  
+  # LEARNING RATE SCHEDULING
+  # ------------------------
+  # Adjusting learning rate during training often improves results.
+  #
+  # Options:
+  #   - "reduce_on_plateau": Reduce LR when metric stops improving
+  #       * Most common, simple and effective
+  #       * Use with early_stopping for best results
+  #
+  #   - "cosine": Cosine annealing
+  #       * Smooth decrease following cosine curve
+  #       * Popular in modern architectures
+  #       * η_t = η_min + 0.5*(η_max - η_min)*(1 + cos(πt/T))
+  #
+  #   - "step": Step decay
+  #       * Reduce LR by factor every N epochs
+  #       * Simple but effective
+  #
+  #   - "none": Constant learning rate
+  lr_scheduler: "reduce_on_plateau"
+  lr_reduce_factor: 0.5     # Factor to reduce LR by
+  lr_reduce_patience: 3     # Epochs before reducing
+  lr_min: 0.0000001         # Minimum learning rate
+  
+  # MODEL CHECKPOINTING
+  # -------------------
+  # Save model weights during training.
+  #
+  # checkpoint_monitor: Metric to monitor ("val_loss" or "val_accuracy")
+  # save_best_only: Only save when monitored metric improves
+  #   - Saves disk space, keeps only best model
+  checkpoint: true
+  checkpoint_monitor: "val_loss"
+  checkpoint_save_best_only: true
+  checkpoint_dir: "checkpoints"
+  
+  # TENSORBOARD LOGGING
+  # -------------------
+  # TensorBoard provides interactive visualizations of training.
+  # Run: tensorboard --logdir logs/tensorboard
+  tensorboard: true
+  tensorboard_dir: "logs/tensorboard"
+
+
+# ==============================================================================
+# EVALUATION CONFIGURATION
+# ==============================================================================
+# Settings for model evaluation and result visualization.
+# ==============================================================================
+evaluation:
+  # METRICS TO COMPUTE
+  # ------------------
+  compute_confusion_matrix: true
+  compute_classification_report: true
+  compute_roc_auc: true
+  
+  # TOP-K ACCURACY
+  # --------------
+  # Check if correct class is in top K predictions.
+  # Useful when classes are similar (e.g., apple varieties).
+  # top_k_values: List of K values to compute (e.g., [3, 5])
+  compute_top_k_accuracy: true
+  top_k_values: [3, 5]
+  
+  # VISUALIZATION
+  # -------------
+  save_plots: true
+  plot_dir: "results/plots"
+  
+  # REPORT GENERATION
+  # -----------------
+  generate_report: true
+  report_dir: "results/reports"
+  report_format: "markdown"  # Options: markdown, html
+
+
+# ==============================================================================
+# DETECTION CONFIGURATION
+# ==============================================================================
+# Settings for real-time fruit detection using the trained model.
+# ==============================================================================
+detection:
+  # MODEL SETTINGS
+  # --------------
+  model_path: "checkpoints/best_model.h5"
+  class_names_path: "dataset/classname.txt"
+  
+  # INPUT SOURCE
+  # ------------
+  # video_source: Path to video file or camera index
+  #   - "0": Default webcam
+  #   - "1": Second camera
+  #   - "path/to/video.mp4": Video file
+  video_source: "0"
+  
+  # DETECTION PARAMETERS
+  # --------------------
+  # confidence_threshold: Minimum confidence to show prediction
+  #   - Higher: Fewer false positives, might miss some detections
+  #   - Lower: More detections, more false positives
+  #
+  # contour_area_threshold: Minimum pixel area for object detection
+  #   - Filters out small noise and artifacts
+  #   - Adjust based on expected object size
+  confidence_threshold: 0.6
+  contour_area_threshold: 1000
+  
+  # MORPHOLOGICAL OPERATIONS
+  # ------------------------
+  # Clean up detection masks using morphological operations.
+  # Helps remove noise and fill holes in detections.
+  use_morphology: true
+  kernel_size: 5
+  
+  # NON-MAXIMUM SUPPRESSION
+  # -----------------------
+  # Removes overlapping detections, keeping highest confidence.
+  # nms_threshold: IoU threshold for considering boxes as overlapping
+  use_nms: true
+  nms_threshold: 0.3
+  
+  # DISPLAY SETTINGS
+  # ----------------
+  show_fps: true          # Show frames per second
+  show_confidence: true   # Show confidence scores on detections
+  
+  # OUTPUT SETTINGS
+  # ---------------
+  save_video: false
+  output_path: "results/detection_output.mp4"
+  output_fps: 30
