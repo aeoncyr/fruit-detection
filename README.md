@@ -85,6 +85,33 @@ pip install -r requirements.txt
 python -c "from src import setup_logger; print('✓ Installation successful')"
 ```
 
+### Download Dataset
+
+The dataset is not included in this repository due to size. Download the **Fruits-100** dataset:
+
+1. **Option A: Kaggle** (Recommended)
+   ```bash
+   # Install Kaggle CLI
+   pip install kaggle
+   
+   # Download dataset (requires Kaggle API key)
+   kaggle datasets download -d marquis03/fruits-100
+   unzip fruits-100.zip -d dataset/
+   ```
+
+2. **Option B: Manual Download**
+   - Download from [Kaggle Fruits-100](https://www.kaggle.com/datasets/marquis03/fruits-100)
+   - Extract to `dataset/` folder
+
+3. **Expected Structure**
+   ```
+   dataset/
+   ├── train1/          # Training images (100 class folders)
+   ├── val1/            # Validation images
+   ├── test1/           # Test images
+   └── classname.txt    # List of 100 class names
+   ```
+
 ## 🚀 Quick Start
 
 ### 1. Train a Model
